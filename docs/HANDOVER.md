@@ -1,6 +1,39 @@
 # Handover — 30 December 2026
 
-## Objective and current scope
+## Current plan — supersedes automatic Goodreads publishing below
+
+Steve changed the delivery target: automatically maintain an import file that
+he uploads to Goodreads himself. Track books, start dates, stop dates (when he
+starts a different book), and progress if possible. No direct Goodreads login,
+API publisher, browser publisher or Readync deployment is now required.
+
+Retain a richer local reading log separately from the Goodreads-compatible
+file. Supported import columns, updating books already on shelves, repeated
+imports and preservation of existing reviews/ratings must be verified with the
+current sample template and a user-controlled single-book trial. Do not claim
+that an arbitrary Date Started, Date Stopped or Progress column is recognised.
+Do not substitute Date Added for Date Started, or Date Read for Date Stopped.
+
+Goodreads' official help article 000001100, retrieved through search, says CSV,
+TXT and XLS imports require ISBNs and recommends its sample import file.
+https://help.goodreads.com/s/article/000001100
+The extraction tool failed because its configured backend is search-only;
+search returned the article text, but the current sample CSV was not retrieved.
+Books without a verified identifier/edition must remain pending rather than
+being silently matched by title alone. An importable row's effect on existing
+shelves and its activity-feed visibility remain unverified.
+
+Outstanding decisions: whether switching books signifies merely paused/stopped
+or explicitly finished; when a book counts as meaningfully started; and how
+to date observations after offline uploads. Do not equate switching with
+completion unless Steve explicitly chooses that policy. Keep observed and
+inferred dates distinguishable. Moon+ ingestion itself is still needed, with
+real device captures pending. No exporter has been implemented yet: first
+obtain the current importer template and settle stop/completion semantics.
+
+## Earlier investigation (historical, not the current delivery target)
+
+### Objective and previous scope
 
 Automate Goodreads Currently Reading and Read updates from Moon+ Reader Pro,
 without Calibre, preserving ratings/reviews. An Android-only solution is now
@@ -118,6 +151,39 @@ provider hooks are documented at https://wsgidav.readthedocs.io/en/latest/ .
 Choose final language based on the viable authentication and ingestion path;
 keep one main implementation language where practical. Browser automation is
 an unverified candidate, not a supported Goodreads integration contract.
+
+## Android follow-up: Readync investigated, not approved
+
+A separate existing project, Readync (not ReadSync), claims Moon+ WebDAV input
+and automatic Goodreads updates on Android:
+https://github.com/PrithirajN/Readync
+
+Inspected public source commit 3fc1aae90b737d2fd8934dacf1817b2832758ed7.
+Its README says release APKs include private Book photo studio code; the public
+build is described as working without that studio. Goodreads and Moon+ sources
+are present publicly. Do not infer all integration code is private, or that the
+release APK is reproducible from this checkout.
+
+Crucial conflicts with Steve's requirements are visible in the public source:
+
+- app/src/main/java/sync/MoonSync.kt lines 91–108 treats fraction >= 0.995 as
+  finished and derives finishedAt from savedAt. New books are considered
+  started whenever fraction > 0 (lines 115–131). These rules are not approved.
+- app/src/main/java/source/MoonReaderClient.kt lines 248–253 interprets the
+  first number in the `.po` payload as savedAt. This conflicts with ReadSync's
+  file-mtime interpretation and its nine captures whose first number stays
+  unchanged as progress changes. Actual device capture must settle semantics.
+  Using this field as a completion timestamp is not established as correct.
+
+No APK installed, Android build executed, account connected or live write
+attempted. Do not recommend enabling unattended sync as-is. A narrow fork is
+an option to assess after authentication feasibility and explicit policy
+choices; do not patch upstream or build a fork without discussing this
+consequential change. Android-only still needs a WebDAV destination for this
+input route, even if the automation itself runs entirely on the phone.
+
+The research did not establish a documented Goodreads intent for shelf/date
+writes. A browser/WebView adapter remains site-dependent and unverified.
 
 ## Work requiring user input or live access
 

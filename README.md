@@ -1,7 +1,11 @@
 # Moon Goodreads
 
-Local investigation and parser scaffold for Moon+ Reader Pro → Goodreads.
-**Not a working synchronisation service or Android app. Nothing is deployed.**
+Automatically maintained reading log and Goodreads import-file project,
+using observations from Moon+ Reader Pro. You upload the generated file yourself;
+no automated Goodreads authentication or publishing is planned.
+
+**Currently a local investigation and parser scaffold, not a working exporter,
+synchronisation service or Android app. Nothing is deployed.**
 
 ## Run the verified parser tests
 
