@@ -17,8 +17,18 @@ Do not substitute Date Added for Date Started, or Date Read for Date Stopped.
 Goodreads' official help article 000001100, retrieved through search, says CSV,
 TXT and XLS imports require ISBNs and recommends its sample import file.
 https://help.goodreads.com/s/article/000001100
-The extraction tool failed because its configured backend is search-only;
-search returned the article text, but the current sample CSV was not retrieved.
+Steve supplied https://www.goodreads.com/assets/sample_export.csv . A direct
+curl GET succeeded on 30 December 2026 despite the search-only extraction
+warning. The sample includes Date Read, Date Added, Shelves, Bookshelves,
+My Rating and My Review, plus bibliographic fields. It has no start-date,
+stop-date or reading-progress column. Date Added must not be relabelled as a
+reading start date; Date Read must not represent stopping without completion.
+One sample review explicitly says it will override an earlier review: treat
+review preservation as a live-import risk, not a proven guarantee. The sample
+alone does not establish whether omitting review/rating columns preserves them,
+whether blank cells clear them, or whether repeated imports update shelf/date
+fields. Use the exact source template for compatibility tests; do not assume
+its incidental spaces after delimiters are meaningful field-name characters.
 Books without a verified identifier/edition must remain pending rather than
 being silently matched by title alone. An importable row's effect on existing
 shelves and its activity-feed visibility remain unverified.
@@ -28,8 +38,8 @@ or explicitly finished; when a book counts as meaningfully started; and how
 to date observations after offline uploads. Do not equate switching with
 completion unless Steve explicitly chooses that policy. Keep observed and
 inferred dates distinguishable. Moon+ ingestion itself is still needed, with
-real device captures pending. No exporter has been implemented yet: first
-obtain the current importer template and settle stop/completion semantics.
+real device captures pending. No exporter has been implemented yet: the
+importer template is now retrieved; stop/completion semantics remain to settle.
 
 ## Earlier investigation (historical, not the current delivery target)
 
