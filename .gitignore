@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+/secrets/
+/data/
+/browser-profile/
+*.sqlite3*
+/vendor/
