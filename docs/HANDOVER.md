@@ -11,10 +11,11 @@ PR-required rule was bypassed. No rules/settings were changed. Subsequent update
 must use a PR rather than repeating owner direct pushes; this documentation update
 is on docs/fdroid-rfp-5222 for that reason.
 
-Follow-up docs branch pushed, but GitHub denied CreatePullRequest permission.
-No PR exists and no merge occurred. Do not bypass that denial through another
-endpoint or direct main push. The user can open a PR from docs/fdroid-rfp-5222
-or provide an appropriately authorised session. Existing untracked file untouched.
+GitHub initially denied CreatePullRequest permission. Steve fixed that permission;
+PR #1 is now verified OPEN at https://github.com/Raithlin/MoonToShelf/pull/1 .
+It contains documentation only and has not been merged. No CI checks were reported
+when opened. The permission denial was not bypassed through another endpoint or
+direct main push. Existing unrelated untracked file remains untouched.
 
 Packaged beta.2 from a clean detached worktree at that exact commit, using the
 already tested matching APK, without touching the unrelated untracked file in the
