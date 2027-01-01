@@ -104,8 +104,8 @@ python scripts/package-beta.py
 ```
 
 The bundle appears under `dist/moontoshelf-0.2.0-beta.1/`. Build output, signing
-material and private data stay out of Git. The source repository remains private;
-public distribution and F-Droid submission require a separate decision.
+material and private data stay out of Git. The source repository is public.
+F-Droid packaging preparation is underway; no inclusion request has been submitted.
 
 - [Beta testing](docs/BETA-TESTING.md) — installation, first use, checks and feedback
 - [Android foundation](docs/ANDROID-FOUNDATION.md) — architecture, toolchain and test evidence

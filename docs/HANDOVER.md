@@ -2,6 +2,32 @@
 
 ## Native Android foundation — 31 December 2026
 
+### F-Droid preparation and library migration — in progress
+
+Steve approved preparation and public source after proposing export-before-switch
+migration. Current CSV summaries cannot restore the library, so implement a distinct
+lossless versioned JSON export/restore covering books, observations and decision
+audit; exclude credentials, settings and ebook/raw DAV files. Plaintext backup is
+private and must be saved outside app storage. Restore only into an empty library
+with the receiver stopped, atomically, never merge/overwrite. New receiver
+credentials require Moon+ reconfiguration. No uninstall instruction until backup
+is saved and its round-trip tested.
+
+Rechecked all reachable Git history: 117 blobs, zero recognised credential-pattern
+findings. Previously reviewed non-secret local-environment notes remain in historical
+commits; current notes are sanitised. No history rewriting. After Steve's approval,
+repository visibility changed to PUBLIC and was verified through GitHub. No
+F-Droid submission was made. Full independent policy/reproducible-builder review
+and any exception to the current public-development maturity policy remain pending.
+
+Working toward 0.2.0-beta.2/code10 with backup migration, native UI, Fastlane store
+text and an explicitly disabled draft fdroiddata recipe. fdroid/docker executables
+are absent; podman is available. Do not call a recipe VM-tested or accepted without
+actual execution. Backup implementation, tests and store preparation are underway.
+Updating AGENTS.md to reflect public visibility was blocked by its protected-file
+approval timeout. It was not retried and remains unchanged; instruction-file
+cleanup requires its own approval.
+
 ### 0.2.0-beta.1 tester package — ready; private push awaiting user turn
 
 Steve requested a beta for his testers, then explicitly authorised committing and
