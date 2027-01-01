@@ -105,7 +105,8 @@ python scripts/package-beta.py
 
 The bundle appears under `dist/moontoshelf-0.2.0-beta.2/`. Build output, signing
 material and private data stay out of Git. The source repository is public.
-F-Droid packaging preparation is underway; no inclusion request has been submitted.
+F-Droid Request for Packaging **#5222** is submitted and open. The build recipe
+remains disabled pending clean-worker verification; this is not catalogue inclusion.
 
 ### Moving from the beta to F-Droid
 
