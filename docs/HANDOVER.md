@@ -4,6 +4,26 @@
 
 ### F-Droid preparation and library migration — in progress
 
+Scanner follow-up: the bot scanned 3df99cd/code 9 before Fastlane metadata was
+published. Tag beta.2/code 10 contains it. The wrapper JAR/version mismatch is
+real and fixed on the isolated fix/fdroid-wrapper-checksum branch, with observed
+Red/Green checksum regression, nine passing Python tests, repository hygiene,
+and successful isolated core tests/unsigned release assembly. No tag was moved,
+recipe guard removed, or existing tester bundle replaced. See
+[scanner evidence](F-DROID-SCANNER.md). Independent provenance investigation
+traces OpenCensus to AGP's UTP core/launcher and OpenTelemetry to Kotlin's
+Swift-export worker. Neither namespace is in releaseRuntimeClasspath or the
+existing beta.2 APK's parsed DEX type descriptors. This is not a scan of the old
+code-9 APK, general security certification, or F-Droid worker acceptance.
+
+Concurrent app/receiver edits in the original worktree were excluded from this
+fix and its isolated build. Preserve them and the unrelated untracked filename.
+
+Independent wrapper review approved with no blockers. Its suggested test
+improvement was applied: assert the active distributionUrl exactly rather than
+matching a substring that could occur in a comment. The wrapper-only change is
+ready for a normal PR; do not merge it or alter repository rules automatically.
+
 Published beta.2 source commit a92545df84e45b604e7f761eb42f120d70075a60 and
 annotated tag v0.2.0-beta.2; verified the remote branch/tag dereference match and
 repository remains PUBLIC. GitHub accepted the owner push but warned that its
@@ -12,9 +32,9 @@ must use a PR rather than repeating owner direct pushes; this documentation upda
 is on docs/fdroid-rfp-5222 for that reason.
 
 GitHub initially denied CreatePullRequest permission. Steve fixed that permission;
-PR #1 is now verified OPEN at https://github.com/Raithlin/MoonToShelf/pull/1 .
-It contains documentation only and has not been merged. No CI checks were reported
-when opened. The permission denial was not bypassed through another endpoint or
+PR #1 was subsequently merged by Steve; local main was synced to e7fa638.
+It contained documentation only. No CI checks were reported when opened.
+The permission denial was not bypassed through another endpoint or
 direct main push. Existing unrelated untracked file remains untouched.
 
 Packaged beta.2 from a clean detached worktree at that exact commit, using the
