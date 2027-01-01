@@ -2,7 +2,7 @@
 
 ## Native Android foundation — 31 December 2026
 
-### 0.2.0-beta.1 tester package and authorised first push — in progress
+### 0.2.0-beta.1 tester package — ready; private push awaiting user turn
 
 Steve requested a beta for his testers, then explicitly authorised committing and
 pushing current source to the existing private repository. He requested a README
@@ -25,6 +25,27 @@ source, commit/signing metadata and checksums. Path-guard regressions for databa
 sidecars and Windows drive paths failed as expected, then were fixed. Release
 artefacts belong under ignored dist/, never Git. First-push history/privacy audit,
 README/tester-guide integration, final review, commit/push and packaging remain.
+
+Completion: README now follows the GHA install-first structure; tester guide is
+included. Final independent staged review passed: 97 current source paths, no
+private/generated-path or basic credential-pattern findings, only the expected
+Gradle wrapper JAR binary. Current obsolete infrastructure details were removed;
+non-secret original investigation history is preserved, not rewritten. Eight
+Python tests pass, including package privacy/path/standalone-guide checks.
+
+Beta code committed locally as 6e778fc6a4fe7a16a893d16d7beb4b98af859584. Packaging
+CLI executed successfully from that clean commit, producing the APK and tester ZIP
+under dist/moontoshelf-0.2.0-beta.1/. Included source is exactly that commit;
+RELEASE-INFO.json records it and the verified signing fingerprint. All supplied
+checksums and both ZIP integrity checks passed. Distribution outputs stay ignored.
+
+The attempted combined commit/push command was blocked before execution because
+the turn originated from an asynchronous review result. Local commit/packaging
+then completed separately. No remote write occurred. Do not route around that
+restriction or change approval configuration: wait for a direct user turn before
+pushing main to the existing PRIVATE repository. HTTPS transport via gh credential
+helper works; SSH agent signing was refused. Do not expose tokens or change visibility.
+This following handover-only commit does not change the beta APK/source snapshot.
 
 Steve reports Goodreads accepted his CSV and left pre-existing data alone. One
 duplicate read entry was observed and explicitly left outside app scope. Goodreads
