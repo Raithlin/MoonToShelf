@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">MoonToShelf</string>
+    <string name="app_description">From Moon+ Reader to your GoodReads shelf</string>
+    <string name="publisher_name">Metcalfe Software</string>
+    <string name="publisher_credit">By Metcalfe Software</string>
+</resources>

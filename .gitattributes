@@ -1,0 +1,2 @@
+# Keep the generated Windows wrapper native on checkout, normalised in Git.
+*.bat text eol=crlf

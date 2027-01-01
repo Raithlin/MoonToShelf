@@ -1,8 +1,38 @@
 .env
 .env.*
 !.env.example
-/secrets/
-/data/
-/browser-profile/
+secrets/
+data/
+browser-profile/
 *.sqlite3*
-/vendor/
+*.sqlite*
+*.db
+vendor/
+
+# Local reference only; not part of the Android source repository
+/archive/
+
+# Android build output and machine-local configuration
+.gradle/
+.idea/
+build/
+.cxx/
+local.properties
+*.apk
+*.aab
+*.apks
+*.aar
+/dist/
+
+# Signing material and private device evidence
+/debug-signing.properties
+signing/
+*.jks
+*.keystore
+key.properties
+keystore.properties
+device-captures/
+captures/
+*.mrpro
+*.log
+__pycache__/
