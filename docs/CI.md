@@ -23,6 +23,9 @@ It does not upload APKs, app databases, signing files or device captures.
 - No personal tokens, signing credentials or repository secrets are referenced.
 - Untrusted PR code does not run under `pull_request_target`.
 - Gradle cache writes are limited to `main`; superseded runs are cancelled.
+- Repository tests explicitly use the hosted runner's temporary directory.
+- Android setup exports the pinned NDK path through `GITHUB_ENV` and checks its
+  revision, rather than inheriting the runner image's default NDK selection.
 - KVM permissions are configured only on the disposable hosted Ubuntu runner,
   never on a developer's workstation or a connected phone.
 - There is no release, package publication, signing or deployment job.
@@ -47,3 +50,8 @@ Android commands and SDK pins are recorded directly in the workflow and
 The CI policy tests were observed failing for the absent workflow, then all
 12 Python tests, repository hygiene and actionlint passed locally. Hosted-run
 results must be verified separately; configuration validation alone is not green CI.
+
+The first hosted run passed native race tests/vet and exposed an unset `TMPDIR`
+in the repository job. Independent review found the NDK-selection issue above.
+Both have observed failing CI-policy regressions and configuration fixes; the
+policy now also checks active steps, report-path allowlists and cache policy.

@@ -10,6 +10,12 @@ No signing secrets, APK publication, live catalogue tests or branch-rule changes
 Observed Red for the absent workflow; 12 Python tests, hygiene and actionlint
 pass locally. Actual hosted-run verification is still pending; see [CI](CI.md).
 
+PR #4 is open. Initial hosted run 53212928856 passed Go race tests/vet but the
+repository job failed because TMPDIR was unset. Independent review found that
+the runner's pre-existing ANDROID_NDK_HOME could override the installed pin.
+Both configuration defects were reproduced with failing policy regressions and
+fixed explicitly; full hosted verification of the updated head remains pending.
+
 ## Security hardening — 2 January 2027
 
 Security-review fixes were subsequently published and merged by Steve in PR #3
