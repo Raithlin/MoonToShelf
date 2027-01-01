@@ -23,6 +23,10 @@ https://gitlab.com/fdroid/rfp/-/work_items/5222 . The packaging/maturity caveats
 were verified after editing. Tested source tag `v0.2.0-beta.2` is published on
 GitHub at commit `a92545d`; the recipe is still disabled, not worker-verified.
 
+The initial bot report scanned older code 9 at 3df99cd, before the metadata was
+published. The genuine wrapper mismatch and dependency-flag investigation are
+documented in [scanner follow-up](F-DROID-SCANNER.md).
+
 - `fdroid/za.co.raithlin.moontoshelf.yml`: disabled candidate for later copying to
   `metadata/za.co.raithlin.moontoshelf.yml` in a separate fdroiddata checkout.
 - `fastlane/metadata/android/en-US/`: title, approved short description, truthful
