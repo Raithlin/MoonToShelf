@@ -1,5 +1,43 @@
 # Handover — 30 December 2026
 
+## Security hardening — 2 January 2027
+
+Security-review fixes are local and uncommitted; no publication or physical-phone
+installation was authorised or performed. Preserve the unrelated untracked file
+and concurrent Gradle-wrapper/test changes; those are outside this security task.
+
+- Receiver bodies are bounded before DAV parsing, including chunked non-PUT XML:
+  4096 bytes for position PUT, 4 MiB for other PUTs and 64 KiB for non-PUT requests.
+  At most 16 authenticated requests are admitted before body buffering (503 on
+  overload); filesystem operations and admission are serialised.
+- Receiver DAV data and durable receipts share a 64 MiB logical-byte / 4096-entry
+  quota, checked before mutation and rescanned across restarts. COPY trees and
+  failed-upload receipts count; DELETE remains available. Quota rejection is 507;
+  existing receipts/history are not automatically pruned. Logical accounting does
+  not include filesystem block/metadata overhead or the separate SQLite library.
+  Overwrites/COPY may be conservatively over-reserved. A dedicated, sticky
+  storage-limit warning replaces misleading retry advice in the Android service.
+- Backup grammar preflight validates schema shapes, cumulative rows, key/text
+  limits and primitive types before whole-document JSON decoding. Exhausted
+  Long.MAX_VALUE book versions are rejected. Backup format/schema are unchanged.
+- Independent review confirmed the four original controls and found an additional
+  retained WebDAV-lock memory gap. The lock wrapper now caps retained/temporary
+  locks at 128, owner XML at 4096 bytes and lifetime/refreshes at five minutes.
+  LOCK responses advertise the bounded timeout. LOCK→DELETE without UNLOCK is
+  regression-tested; full capacity returns 423 until unlock/expiry/restart.
+  Final independent source/test review approved the lock fix and Android warning
+  mapping with no remaining blockers in the reviewed changes.
+
+Observed Red/Green regressions cover receiver limits, backup preflight/version
+validation and storage-warning prioritisation. Go race tests/vet/module integrity
+verification, 40 core tests, Android beta unit tests/lint/assembly and repository
+hygiene passed. The final source rebuilt JNI, debug/test APKs and beta APK; 23
+focused Android tests passed on isolated API-37 emulator-5580, including actual
+JNI service transport/stop/restart and backup/persistence/recreation/UI checks.
+No real library was used. These checks are
+not heap profiling, physical-device endurance testing, a dependency-advisory
+clearance, a new distributed beta or F-Droid build/acceptance.
+
 ## Native Android foundation — 31 December 2026
 
 ### F-Droid preparation and library migration — in progress

@@ -89,7 +89,7 @@ class ReceiverService : Service() {
         val stats = JSONObject(current.statsJSON())
         if (!stats.getBoolean("running")) { fail(token); return }
         publish(token, ReceiverUiState(true, "http://127.0.0.1:${stats.getInt("port")}/dav",
-            stats.getLong("receipts"), if (stats.getLong("failures") > 0) "A local upload failed; retry from Moon+ Reader" else null))
+            stats.getLong("receipts"), uploadError(stats.optBoolean("storageLimited"), stats.getLong("failures"))))
     }
 
     private fun fail(token: Long) {
@@ -142,6 +142,13 @@ class ReceiverService : Service() {
     }
 
     companion object {
+        internal fun uploadError(storageLimited: Boolean, failures: Long): String? =
+            when {
+                storageLimited -> "Receiver storage limit reached. Stop the receiver and save a library backup. Retrying will not free space; existing history has been kept."
+                failures > 0 -> "A local upload failed; retry from Moon+ Reader"
+                else -> null
+            }
+
         const val ACTION_START = "za.co.raithlin.moontoshelf.receiver.START"
         const val ACTION_STOP = "za.co.raithlin.moontoshelf.receiver.STOP"
         private const val CHANNEL = "local-receiver"
