@@ -4,6 +4,20 @@
 
 ### F-Droid preparation and library migration — in progress
 
+Published beta.2 source commit a92545df84e45b604e7f761eb42f120d70075a60 and
+annotated tag v0.2.0-beta.2; verified the remote branch/tag dereference match and
+repository remains PUBLIC. GitHub accepted the owner push but warned that its
+PR-required rule was bypassed. No rules/settings were changed. Subsequent updates
+must use a PR rather than repeating owner direct pushes; this documentation update
+is on docs/fdroid-rfp-5222 for that reason.
+
+Packaged beta.2 from a clean detached worktree at that exact commit, using the
+already tested matching APK, without touching the unrelated untracked file in the
+main working directory. Bundle is in dist/moontoshelf-0.2.0-beta.2/; all supplied
+checksums and tester-ZIP integrity passed. Source tag is immutable; do not retag it
+for documentation changes. The user-added packaging note on RFP #5222 was verified
+visible. Source publication is now done; clean-worker build/review remains pending.
+
 Request for Packaging #5222 has now been submitted by Steve and verified open at
 https://gitlab.com/fdroid/rfp/-/work_items/5222 . Its packaging-status and maturity
 caveats are visible; only author-notified is checked. No acceptance, worker build
