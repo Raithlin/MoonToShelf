@@ -1,10 +1,20 @@
 # Handover — 30 December 2026
 
+## GitHub Actions CI — 2 January 2027
+
+Steve confirmed PRs #2 and #3 merged; GitHub verifies both MERGED and main is
+d7dca1a. CI is being added on isolated branch ci/github-actions, based on that
+security-hardened source. It covers repository/Python/workflow checks, native
+race tests/vet and Android JVM/lint/both-ABI builds plus API-36 instrumentation.
+No signing secrets, APK publication, live catalogue tests or branch-rule changes.
+Observed Red for the absent workflow; 12 Python tests, hygiene and actionlint
+pass locally. Actual hosted-run verification is still pending; see [CI](CI.md).
+
 ## Security hardening — 2 January 2027
 
-Security-review fixes are local and uncommitted; no publication or physical-phone
-installation was authorised or performed. Preserve the unrelated untracked file
-and concurrent Gradle-wrapper/test changes; those are outside this security task.
+Security-review fixes were subsequently published and merged by Steve in PR #3
+at d7dca1a. No physical-phone installation or new tester release was performed
+by this CI task. Preserve the unrelated untracked file and other worktrees.
 
 - Receiver bodies are bounded before DAV parsing, including chunked non-PUT XML:
   4096 bytes for position PUT, 4 MiB for other PUTs and 64 KiB for non-PUT requests.
