@@ -88,7 +88,9 @@ internal object LibraryBackup {
                             values.putNull(field)
                         } else if (field in integerColumns) {
                             val number = integer(value)
-                            require(number > 0) { "Library IDs and versions must be positive" }
+                            require(number > 0 && (field != "version" || number < Long.MAX_VALUE)) {
+                                "Library IDs must be positive and versions incrementable"
+                            }
                             values.put(field, number)
                         } else {
                             require(value is String) { "Expected library text field" }
@@ -124,7 +126,7 @@ internal object LibraryBackup {
                             require(text("status") in decisionStatuses) { "Invalid decision status" }
                             Instant.parse(text("recorded_at")!!)
                             text("confirmed_date")?.let(::date)
-                            listOf("before_state", "after_state").forEach { field -> text(field)?.let { strictObject(it) } }
+                            listOf("before_state", "after_state").forEach { field -> text(field)?.let { strictObject(it, audit = true) } }
                         }
                     }
                     rows.add(values)
@@ -159,10 +161,10 @@ internal object LibraryBackup {
     private fun keys(value: JSONObject, expected: Set<String>) {
         require(value.keys().asSequence().toSet() == expected) { "Unsupported library fields" }
     }
-    private fun strictObject(content: String): JSONObject {
+    private fun strictObject(content: String, audit: Boolean = false): JSONObject {
         // Android's JSONTokener is deliberately lenient. Check RFC JSON grammar,
         // duplicate keys, nesting and trailing data before using it as a decoder.
-        Grammar(content).check()
+        Grammar(content).let { if (audit) it.checkAudit() else it.check() }
         val result = JSONTokener(content).nextValue()
         require(result is JSONObject) { "Expected JSON object" }
         return result
@@ -170,19 +172,85 @@ internal object LibraryBackup {
 
     private class Grammar(private val input: String) {
         private var at = 0
+        private var rows = 0
         private fun whitespace() { while (at < input.length && input[at] in " \t\r\n") at++ }
-        fun check() { value(0); whitespace(); require(at == input.length) { "Trailing JSON data" } }
+        fun check() {
+            objectFields(setOf("format", "formatVersion", "schemaVersion") + columns.keys) { field ->
+                when (field) {
+                    in columns -> {
+                        require(take('['))
+                        if (!take(']')) {
+                            do {
+                                require(++rows <= MAX_ROWS) { "Library backup has too many rows" }
+                                objectFields(columns.getValue(field).toSet()) { column -> fieldValue(column) }
+                            } while (take(','))
+                            require(take(']'))
+                        }
+                    }
+                    "format" -> string(500)
+                    else -> number()
+                }
+            }
+            end()
+        }
+        fun checkAudit() { require(take('{')); at--; value(0); end() }
+        private fun end() { whitespace(); require(at == input.length) { "Trailing JSON data" } }
+        private fun objectFields(expected: Set<String>, field: (String) -> Unit) {
+            require(take('{'))
+            val names = mutableSetOf<String>()
+            if (!take('}')) {
+                do {
+                    // Refuse extra keys before allocating their names or values.
+                    require(names.size < expected.size)
+                    val name = string(32)
+                    require(name in expected && names.add(name)); require(take(':'))
+                    field(name)
+                } while (take(','))
+                require(take('}'))
+            }
+            require(names == expected)
+        }
+        private fun number(incrementable: Boolean = false) {
+            whitespace()
+            val start = at
+            if (at < input.length && input[at] == '-') at++
+            while (at < input.length && input[at] in '0'..'9') {
+                require(at - start < 20); at++
+            }
+            val token = input.substring(start, at)
+            require(Regex("-?(?:0|[1-9][0-9]*)").matches(token))
+            val number = token.toLong()
+            require(number > 0 && (!incrementable || number < Long.MAX_VALUE))
+        }
+        private fun fieldValue(field: String) {
+            whitespace()
+            if (input.startsWith("null", at)) {
+                require(field !in required); at += 4
+            } else if (field in integerColumns) number(incrementable = field == "version")
+            else {
+                val limit = if (field in setOf("before_state", "after_state")) 16 * 1024 else
+                    if (field in setOf("title", "author", "filename", "isbn", "series_title")) 500 else 4096
+                val text = string(limit)
+                val opaque = field in setOf("file_id", "locator", "parse_error", "percentage")
+                require(opaque || '\u0000' !in text)
+                if (opaque || field in setOf("before_state", "after_state")) {
+                    require(text.toByteArray(Charsets.UTF_8).size <= limit)
+                }
+            }
+        }
         private fun take(c: Char): Boolean {
             whitespace()
             return if (at < input.length && input[at] == c) { at++; true } else false
         }
-        private fun string(): String {
+        private fun string(limit: Int = 16 * 1024): String {
             whitespace()
             val start = at
             require(at < input.length && input[at++] == '"')
+            var length = 0
             while (at < input.length) {
                 val c = input[at++]
                 if (c == '"') return JSONTokener(input.substring(start, at)).nextValue() as String
+                require(++length <= limit) { "Oversized JSON string" }
                 require(c >= ' ')
                 if (c == '\\') {
                     require(at < input.length)
@@ -204,7 +272,10 @@ internal object LibraryBackup {
                     at++
                     val names = mutableSetOf<String>()
                     if (!take('}')) {
-                        do { require(names.add(string())); require(take(':')); value(depth + 1) } while (take(','))
+                        do {
+                            require(names.size < 4096) { "Too many JSON object keys" }
+                            require(names.add(string())); require(take(':')); value(depth + 1)
+                        } while (take(','))
                         require(take('}'))
                     }
                 }

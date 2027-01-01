@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -42,6 +43,8 @@ type Server struct {
 	user, pass                   [32]byte
 	requests, received, failures atomic.Int64
 	running                      atomic.Bool
+	storageLimited               atomic.Bool
+	active                       chan struct{}
 	positions                    sync.Mutex
 	stop                         sync.Once
 	stopErr                      error
@@ -85,8 +88,8 @@ func Start(root, username, password string, port int, listener Listener) (*Serve
 		receipts.Close()
 		return nil, errors.New("loopback port unavailable")
 	}
-	s := &Server{files: files, receipts: receipts, port: ln.Addr().(*net.TCPAddr).Port, listener: listener, user: sha256.Sum256([]byte(username)), pass: sha256.Sum256([]byte(password)), done: make(chan struct{})}
-	dav := &webdav.Handler{Prefix: "/dav", FileSystem: rootFS{files}, LockSystem: webdav.NewMemLS()}
+	s := &Server{files: files, receipts: receipts, port: ln.Addr().(*net.TCPAddr).Port, listener: listener, user: sha256.Sum256([]byte(username)), pass: sha256.Sum256([]byte(password)), done: make(chan struct{}), active: make(chan struct{}, 16)}
+	dav := &webdav.Handler{Prefix: "/dav", FileSystem: rootFS{files}, LockSystem: newBoundedLocks()}
 	s.http = &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { s.serve(dav, w, r) }), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16 * 1024, ErrorLog: log.New(io.Discard, "", 0)}
 	s.running.Store(true)
 	go func() { defer close(s.done); defer s.running.Store(false); _ = s.http.Serve(ln) }()
@@ -112,14 +115,25 @@ func (s *Server) serve(dav http.Handler, w http.ResponseWriter, r *http.Request)
 		http.NotFound(w, r)
 		return
 	}
-	if r.Method != "PUT" {
-		dav.ServeHTTP(w, r)
+	// Reject overload rather than queueing unbounded body allocations or waiters.
+	select {
+	case s.active <- struct{}{}:
+		defer func() { <-s.active }()
+	default:
+		http.Error(w, "receiver busy", http.StatusServiceUnavailable)
 		return
 	}
-	position := strings.EqualFold(path.Ext(r.URL.Path), ".po")
+	position := r.Method == "PUT" && strings.EqualFold(path.Ext(r.URL.Path), ".po")
 	limit := int64(4 * 1024 * 1024)
+	if r.Method != "PUT" {
+		limit = 64 * 1024
+	}
 	if position {
 		limit = 4096
+	}
+	if r.ContentLength > limit {
+		http.Error(w, "request too large", 413)
+		return
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, limit+1))
 	if err != nil {
@@ -132,13 +146,24 @@ func (s *Server) serve(dav http.Handler, w http.ResponseWriter, r *http.Request)
 	}
 	r.Body = io.NopCloser(bytes.NewReader(body))
 	r.ContentLength = int64(len(body))
+	if r.Method == "LOCK" {
+		r.Header.Set("Timeout", boundedLockTimeout(r.Header.Get("Timeout")))
+	}
+	// One filesystem transaction at a time, including COPY, receipt creation and
+	// deletion. The root is exclusively owned; rescan includes persisted receipts
+	// after restart and partially written files after an I/O failure.
+	s.positions.Lock()
+	defer s.positions.Unlock()
+	at := time.Now().UnixMilli()
+	if !s.admit(r, body, at) {
+		s.storageLimited.Store(true)
+		http.Error(w, "receiver storage limit reached", http.StatusInsufficientStorage)
+		return
+	}
 	if !position {
 		dav.ServeHTTP(w, r)
 		return
 	}
-	s.positions.Lock()
-	defer s.positions.Unlock()
-	at := time.Now().UnixMilli()
 	if err = s.receipt(r.URL.Path, body, at); err != nil {
 		s.failures.Add(1)
 		http.Error(w, "receipt failed", 500)
@@ -173,11 +198,7 @@ func (s *Server) notify(path, payload string, at int64) (err error) {
 }
 func (s *Server) receipt(path string, body []byte, at int64) error {
 	// []byte is base64 in JSON, retaining even malformed UTF-8 without loss.
-	data, err := json.Marshal(struct {
-		Path             string `json:"path"`
-		Payload          []byte `json:"payload"`
-		ReceivedAtMillis int64  `json:"receivedAtMillis"`
-	}{path, body, at})
+	data, err := receiptData(path, body, at)
 	if err != nil {
 		return err
 	}
@@ -232,16 +253,126 @@ func (s *Server) Stop() error {
 // StatsJSON returns aggregate counters and the bound port, never payloads or names.
 func (s *Server) StatsJSON() string {
 	b, _ := json.Marshal(struct {
-		Port     int   `json:"port"`
-		Running  bool  `json:"running"`
-		Requests int64 `json:"requests"`
-		Receipts int64 `json:"receipts"`
-		Failures int64 `json:"failures"`
-	}{s.port, s.running.Load(), s.requests.Load(), s.received.Load(), s.failures.Load()})
+		Port           int   `json:"port"`
+		Running        bool  `json:"running"`
+		Requests       int64 `json:"requests"`
+		Receipts       int64 `json:"receipts"`
+		Failures       int64 `json:"failures"`
+		StorageLimited bool  `json:"storageLimited"`
+	}{s.port, s.running.Load(), s.requests.Load(), s.received.Load(), s.failures.Load(), s.storageLimited.Load()})
 	return string(b)
 }
 
 type rootFS struct{ root *os.Root }
+
+const storageBytes int64 = 64 * 1024 * 1024
+const storageEntries int64 = 4096
+
+func receiptData(name string, body []byte, at int64) ([]byte, error) {
+	return json.Marshal(struct {
+		Path             string `json:"path"`
+		Payload          []byte `json:"payload"`
+		ReceivedAtMillis int64  `json:"receivedAtMillis"`
+	}{name, body, at})
+}
+
+// usage never follows symlinks and stops once a cap has been exceeded. COPY
+// sources containing symlinks are rejected: following one could multiply data
+// not represented by the source tree's measured size.
+func usage(root *os.Root, name string, copying bool) (bytes, entries int64, err error) {
+	// Read directory entries in fixed batches, even for an already oversized
+	// tree supplied on restart. Never allocate a whole directory listing.
+	var walk func(string) error
+	walk = func(p string) error {
+		st, e := root.Lstat(p)
+		if e != nil {
+			return e
+		}
+		if copying && st.Mode()&os.ModeSymlink != 0 {
+			return os.ErrPermission
+		}
+		if p != "." {
+			entries++
+			if entries > storageEntries {
+				return errors.New("storage limit")
+			}
+			if !st.IsDir() {
+				if st.Size() > storageBytes-bytes {
+					return errors.New("storage limit")
+				}
+				bytes += st.Size()
+			}
+		}
+		if !st.IsDir() {
+			return nil
+		}
+		f, e := root.Open(p)
+		if e != nil {
+			return e
+		}
+		defer f.Close()
+		for {
+			batch, readErr := f.ReadDir(64)
+			for _, child := range batch {
+				if e = walk(path.Join(p, child.Name())); e != nil {
+					return e
+				}
+			}
+			if readErr == io.EOF {
+				return nil
+			}
+			if readErr != nil {
+				return readErr
+			}
+		}
+	}
+	err = walk(name)
+	return
+}
+
+func (s *Server) admit(r *http.Request, body []byte, at int64) bool {
+	var extraBytes, extraEntries int64
+	switch r.Method {
+	case "PUT":
+		extraBytes, extraEntries = int64(len(body)), 1
+		if strings.EqualFold(path.Ext(r.URL.Path), ".po") {
+			data, err := receiptData(r.URL.Path, body, at)
+			if err != nil {
+				return false
+			}
+			extraBytes += int64(len(data))
+			extraEntries++
+		}
+	case "MKCOL", "LOCK":
+		extraEntries = 1
+	case "COPY":
+		name := localName(strings.TrimPrefix(r.URL.Path, "/dav"))
+		dst, err := url.Parse(r.Header.Get("Destination"))
+		if err != nil || name == "" {
+			return false
+		}
+		dest := localName(strings.TrimPrefix(dst.Path, "/dav"))
+		// A descendant destination can recursively copy the newly created copy.
+		if dest == name || strings.HasPrefix(dest, name+"/") {
+			return false
+		}
+		extraBytes, extraEntries, err = usage(s.files, name, true)
+		if err != nil {
+			return false
+		}
+	default:
+		// DELETE remains available even when pre-existing storage exceeds a cap.
+		// MOVE only renames/removes entries. os.File does not persist dead DAV
+		// properties; PROPPATCH cannot add filesystem storage.
+		return true
+	}
+	b, n, err := usage(s.files, ".", r.Method == "COPY")
+	if err != nil {
+		return false
+	}
+	rb, rn, err := usage(s.receipts, ".", false)
+	return err == nil && b+rb < storageBytes && b+rb+extraBytes <= storageBytes && n+rn+extraEntries <= storageEntries
+}
 
 func localName(n string) string { return strings.TrimPrefix(path.Clean("/"+n), "/") }
 func (f rootFS) Mkdir(_ context.Context, n string, _ os.FileMode) error {
