@@ -1,0 +1,15 @@
+MoonToShelf keeps a private reading journal on your Android device and prepares CSV files for you to import into Goodreads yourself.
+
+• Receive Moon+ Reader sync uploads through a local receiver that you start and stop yourself.
+• Review and confirm reading dates and statuses. Opening a book or reaching a progress percentage does not mark it as read.
+• Edit book details and choose an edition and ISBN through optional Open Library searches.
+• Export a Goodreads CSV or a local reading-log summary using Android's file picker.
+• Save a verified private library backup and restore its book metadata, reading history and audits into an empty installation. Backup JSON is plaintext and excludes book files, settings and credentials.
+
+No Calibre installation, MoonToShelf account or application backend is required. Manual journal entries and local reading-log export do not require Moon+ Reader or a Goodreads account. Moon+ capture has been tested with Moon+ Reader Pro 11; other versions are not confirmed.
+
+Your journal is stored privately on your device. There is no analytics or app-held Goodreads login. Optional edition searches send your chosen query to Open Library; covers use Open Library/Internet Archive. Browser searches open the provider you choose. Goodreads is a proprietary service: MoonToShelf neither signs in nor uploads for you. Inspect each exported CSV before importing it.
+
+The local receiver uses Moon+ Reader's WebDAV sync destination. Upstream forwarding is not implemented, so configuring it can replace an existing cross-device sync route. The receiver does not automatically restart after reboot, process death or an app update. Long-running capture under manufacturer battery restrictions remains unproven.
+
+Requires Android 16 (API 36) or newer. Includes ARM64 and x86-64 native libraries. Published by Metcalfe Software; original project code is GPL-3.0-or-later.

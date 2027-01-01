@@ -4,6 +4,59 @@
 
 ### F-Droid preparation and library migration — in progress
 
+Request for Packaging #5222 has now been submitted by Steve and verified open at
+https://gitlab.com/fdroid/rfp/-/work_items/5222 . Its packaging-status and maturity
+caveats are visible; only author-notified is checked. No acceptance, worker build
+or catalogue inclusion has occurred. GitLab is separate from the GitHub source;
+the automation browser is not the user's desktop browser and has no login.
+
+Independent migration code review found no blocking data-loss/privacy issue.
+Its abandoned-snapshot retention finding was fixed: failed/cancelled preparation
+and verification discard their private snapshots; startup pruning expires abandoned
+snapshots older than seven days, preserving saved pending operation IDs. New core
+pruning tests demonstrated Red/Green; core tests, beta lint/build and 17 focused
+backup/UI/CSV-recreation tests then passed (2m09s). The prior full 103-test run and
+real cross-signature SAF round-trip remain separately recorded below.
+
+Incremental Goodreads export is explicitly deferred until the F-Droid work is
+complete. Future design: changes-only by exact last successfully saved CSV row,
+full-export/retry option, no checkpoint on failure/cancellation, no inference of
+successful remote import; include checkpoints in the portable backup. Do not
+clear the journal or mark every receipt/version bump as an exportable change.
+
+Steve's newer funding commit 3df99cd is preserved. An unrelated untracked filename
+containing escape characters is left untouched and excluded from the source commit.
+
+Integrated verification now passed: 103 offline Android tests, core JVM tests,
+beta/debug lint and beta assembly (4m54s). Behaviour-Red was observed with an
+API-compatible repository stub and missing UI controls: round-trip and explicit
+export tests failed for the intended reasons, then passed with implementation.
+The four bounded UTF-8 input tests also have executed Red/Green evidence.
+The actual non-debuggable beta passed nine receiver/backup persistence tests;
+certificate matches the established development identity and 16-KiB alignment passes.
+
+Built the unsigned release variant locally (1m09s). On the isolated emulator only,
+exported a synthetic one-book/one-observation JSON through Android SAF, verified
+it was present in Downloads, and confirmed Android rejects a different-key update.
+Replaced the synthetic test installation with the release signed using a disposable
+test-only key, restored via the real document picker, and re-exported via SAF.
+Both 703-byte files have SHA256
+656ed169117f89cf786091b4270df324375fdfa48831830e9658a0ef8591a56a;
+cmp confirmed exact equality. Persistence regressions separately cover decision/
+correction audit history, nullable fields, receipt order and rollback. No phone or
+personal library was touched. Removed the ephemeral-key app and reinstalled the
+normal development-signed beta on the test emulator. This is not an F-Droid worker
+build or its production signing key.
+
+fdroidserver 2.4.6 installed only in isolated scratch tooling; actual readmeta/lint
+passed with current official fdroiddata configuration. Without that configuration,
+category/anti-feature checks failed; definitions were fetched, not labels weakened.
+An officially reformatted scratch copy also passed formatting checks. Generated
+512px store icon from exact launcher vector paths, and visually reviewed two real
+emulator screenshots: no personal books, credentials or settings. Offline Go/tool
+and Gradle provisioning plus the actual worker build remain blockers. Recipe has
+both disable and deliberate failing init guards. No store submission occurred.
+
 Steve approved preparation and public source after proposing export-before-switch
 migration. Current CSV summaries cannot restore the library, so implement a distinct
 lossless versioned JSON export/restore covering books, observations and decision

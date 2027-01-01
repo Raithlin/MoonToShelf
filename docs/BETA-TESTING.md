@@ -1,6 +1,6 @@
 # Beta testing MoonToShelf
 
-This guide covers the private **0.2.0-beta.1** tester package (version code 9).
+This guide covers the **0.2.0-beta.2** tester package (version code 10).
 The APK has been built and verified locally. Obtain the package directly from
 the maintainer; it is not a public hosted release or an F-Droid submission.
 
@@ -13,8 +13,8 @@ is optional and is not required to report a useful beta result.
 - Use Android 16 / API 36 or newer. The APK includes ARM64 and x86-64;
   ARM64 is the primary physical-phone test target.
 - Moon+ Reader Pro 11 has been tested. Moon+ version 10 remains unverified.
-- Keep anything irreplaceable elsewhere. MoonToShelf does not yet offer full
-  backup and restore. Its reading-log CSV is only a current library summary.
+- Keep anything irreplaceable elsewhere. Use **Export library backup** for a
+  restorable journal snapshot; the reading-log CSV is only a summary.
 - If Moon+ already uses WebDAV for cross-device sync, record your existing setup
   privately before changing it. MoonToShelf occupies that destination and does
   **not** forward uploads upstream. Do not switch expecting existing sync to carry on.
@@ -26,11 +26,11 @@ Journal and export work locally; catalogue searches and covers require a network
 ## Package and installation
 
 The private hand-off directory is
-`dist/moontoshelf-0.2.0-beta.1/`, containing:
+`dist/moontoshelf-0.2.0-beta.2/`, containing:
 
 | File | Purpose |
 | --- | --- |
-| `MoonToShelf-0.2.0-beta.1.apk` | Android installer |
+| `MoonToShelf-0.2.0-beta.2.apk` | Android installer |
 | `corresponding-source.zip` | Corresponding source supplied with the beta |
 | `TESTING.md` | Tester instructions supplied with the package |
 | `SHA256SUMS` | Checksums for the supplied files |
@@ -182,6 +182,25 @@ Goodreads' importer behaviour is outside MoonToShelf's control, not a requiremen
 to complete the beta checks. **Export reading log** produces a local summary,
 not a full database, audit-history backup or restore package.
 
+## Back up before changing installation channels
+
+Update the old beta in place to this migration-enabled build; do not uninstall
+first. Finish any Moon+ upload, stop the receiver, then choose **Export library
+backup**. Save the JSON outside private app storage and wait for **Library backup
+saved and verified**. Keep that file private: it contains book identities,
+metadata, observations, reading decisions and correction audits in plaintext.
+
+Only after confirming that backup is available should you replace an installation
+when its signing key changes. In the new installation, leave the receiver stopped
+and the library empty, choose **Restore library backup**, confirm and select the
+JSON. Restore does not merge or overwrite a library. Check the restored books,
+statuses and dates, then reconfigure Moon+ using the new receiver credentials.
+
+The backup does not contain EPUBs, original WebDAV files, settings or credentials.
+It is limited to 16 MiB and rejects malformed or unsupported data atomically. A
+failure is not a reason to clear other data. Keep the backup until recovery and
+subsequent uploads are checked. Neither CSV export is a migration backup.
+
 ## Known limits
 
 - No upstream WebDAV forwarding, remote read-through or retained cross-device
@@ -189,7 +208,8 @@ not a full database, audit-history backup or restore package.
 - No automatic start at boot or restart after process death. Restart manually
   after these events or an app update. OEM battery restrictions, Doze and
   long-running capture endurance remain unproven.
-- No full backup/restore. Do not uninstall or clear data as troubleshooting.
+- Backup restore requires an empty library; there is no merge or cloud restore.
+  Do not uninstall or clear data as routine troubleshooting.
 - Progress and receipt order do not establish a chronology of reading events.
   Complete repeated-reading-cycle support remains unfinished.
 - Moon+ version 10, other device vendors and broad real-device endurance have
@@ -207,7 +227,8 @@ Choosing native edition lookup sends your title/author query to Open Library.
 Cover requests use Open Library and its Internet Archive cover storage. Separate
 browser searches send the chosen terms to the selected provider. Reading history,
 sync filenames and receiver credentials are not part of those lookup requests.
-You choose where exported CSV files are saved and whether they leave the device.
+You choose where exported CSV and private JSON backups are saved and whether
+they leave the device. Do not attach a real library backup to a public issue.
 
 ## Report a problem
 
@@ -236,7 +257,7 @@ Developers should follow the toolchain and local signing setup in
 ```
 
 Expected build output: `android/app/build/outputs/apk/beta/app-beta.apk`.
-The maintainer must verify version `0.2.0-beta.1`, version code `9`, both target
+The maintainer must verify version `0.2.0-beta.2`, version code `10`, both target
 architectures, non-debuggable status and the expected development certificate on
 the built APK before assembling the private hand-off package. This guide does
 not substitute for those checks. See [F-Droid preparation](F-DROID.md) for the

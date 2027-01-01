@@ -1,118 +1,197 @@
 # F-Droid-first distribution
 
-## Approved decisions
+## Decisions and authority
 
-Publisher/trading name: **Metcalfe Software**. Steve currently operates as a
-sole proprietor; do not describe this as an incorporated company or assume
-eligibility for any future organisation-account registration. The app name is
-still MoonToShelf, and its approved description is unchanged. No company account
-or signing identity is created merely by recording the publisher.
+**MoonToShelf** — **From Moon+ Reader to your GoodReads shelf** — is published
+by **Metcalfe Software**, Steve's sole-proprietor trading name, not an assumed
+incorporated company. Application ID: `za.co.raithlin.moontoshelf`.
+Original project code and documentation: GPL-3.0-or-later; preserve third-party
+licences and notices. F-Droid first, free of charge; Google Play is deferred.
+No proprietary SDKs, billing, advertising, analytics or remote licence checks.
 
-- Distribute the Android app free through F-Droid first.
-- GPL-3.0-or-later for original project code and documentation, selected by Steve.
-- No Google Play account, billing SDK, licence check or paid flavour now.
-- A later Play release is optional and requires a separate decision.
-- Each person's library and reading record live on their own device; no
-  external WebDAV server or application backend is required.
-- Optional user-configured upstream WebDAV passthrough must preserve existing
-  cross-device sync. This is not an obligatory backend; local-only mode remains.
-  See WEBDAV-PASSTHROUGH.md. Forwarding is not yet implemented.
-- Goodreads upload remains a manual CSV import. Do not embed credentials or
-  automate a live Goodreads mutation.
-- Keep Git local until Steve explicitly authorises publication. Agreeing the
-  distribution target is not permission to push or submit anything remotely.
+Steve authorised public-source preparation and publication. GitHub now confirms
+`Raithlin/MoonToShelf` is public; the history review found no recognised credential
+patterns across 117 blobs. Non-secret historical local-environment notes remain;
+history was not rewritten. No GitLab merge request or F-Droid submission is
+authorised by preparation alone. Keep the ignored Ruby archive, private captures,
+databases, build output, credentials and signing/browser state out of Git.
 
-Steve selected **MoonToShelf** for the app and repository, with the exact
-description **From Moon+ Reader to your GoodReads shelf**. Naming is settled.
-Private repository `Raithlin/MoonToShelf` was authorised and created, with no
-source/history pushed. Public visibility and F-Droid submission are separate
-future decisions. Foundation application ID: za.co.raithlin.moontoshelf.
-No production signing identity is selected. The private tester beta uses the
-existing development certificate but is non-debuggable; this is separate from
-F-Droid release signing. Official inclusion still requires public source.
+## Local submission material — not an accepted release
 
-The Ruby archive is local-only and excluded by /archive/ in .gitignore. It must
-not be force-added or pushed. Fresh app-source checkouts do not require it.
+- `fdroid/za.co.raithlin.moontoshelf.yml`: disabled candidate for later copying to
+  `metadata/za.co.raithlin.moontoshelf.yml` in a separate fdroiddata checkout.
+- `fastlane/metadata/android/en-US/`: title, approved short description, truthful
+  full description and **draft** `changelogs/10.txt`.
+- Candidate release: `0.2.0-beta.2`, version code `10`, proposed tag
+  `v0.2.0-beta.2`. No such release/tag was present when preparation began.
+- Recipe source reference is `v0.2.0-beta.2` for version code `10`. Verify the
+  remote tag before using it. The recipe remains disabled until provisioning and
+  worker compilation succeed; do not override APK version checks.
+- `images/icon.png` is a 512-pixel rendering of the actual launcher vector.
+  `images/phoneScreenshots/` contains two actual, visually reviewed emulator
+  captures without personal books, credentials or settings. No mock screenshots.
 
-## What exists now
+Backup persistence, UI, recreation and bounded input are now tested; forwarding
+remains unimplemented. Reconcile the draft changelog with this evidence before
+publishing the candidate source/tag. See [Library migration](LIBRARY-BACKUP.md).
 
-- A Ruby/SQLite workflow prototype archived at archive/ruby-prototype/ and a
-  separate on-device Go WebDAV probe. No Ruby application remains active at root.
-- One real Moon+ Reader Pro 11 position upload to a receiver on the same phone,
-  accepted by the strict position parser. No external sync server was involved.
-- Project licence, preserved third-party fixture notices and a dependency
-  licence inventory for the current prototypes.
+## Public-source and inclusion review
 
-The native Kotlin/Compose foundation now builds a debug APK with SQLite,
-EPUB metadata inspection, settings and a source-built Go WebDAV foreground
-service. Thirty-four JVM tests and eighty-seven offline Android-17 emulator tests
-passed. See ANDROID-FOUNDATION.md for exact evidence and limits. There is no
-F-Droid submission or verified release/reproducible build. Long-term service
-endurance and native-app Moon+ integration remain unverified. The
-interrupted Ruby EPUB tests remain Red inside the reference archive. They are
-not the active application's suite; do not conceal them or call them passing.
-See HANDOVER.md for exact implementation status.
+The current official [inclusion policy](https://f-droid.org/docs/Inclusion_Policy/)
+requires publicly accessible, up-to-date FLOSS source, a FLOSS build chain and
+useful, maintained software. Its maturity rule is **six months of active public
+development**, with exceptions including proven users, maintainers of other
+F-Droid apps and event-specific apps. Private development is not public history.
+Present real beta-user evidence to maintainers and ask whether an exception
+applies; do not assume it or promise admission. This is preparation guidance,
+not legal advice or an F-Droid approval.
 
-## Design constraints for the Android implementation
+Review licences, bundled assets, permissions and every release dependency. Keep
+manual logging and local export useful without Moon+ or Goodreads. Goodreads is
+a proprietary service promoted by optional CSV export/browser links, so the draft
+proposes **NonFreeNet**. Moon+ Reader Pro is proprietary, but manual entry works
+without it installed: discuss **NonFreeDep**, and potentially **NonFreeAdd**, with
+maintainers instead of falsely declaring a mandatory dependency or concealing the
+integration. Review **TetheredNet** if applicable to fixed online integrations.
+Anti-feature labels are disclosures, not automatic rejection or approval; see the
+[official definitions](https://f-droid.org/docs/Anti-Features/).
 
-1. Keep the core app and dependency/tooling graph FLOSS. Do not add proprietary
-   Play Services, Firebase, advertising or analytics SDKs. No account or remote
-   licence check for local reading logs and export.
-2. Make local logging and export useful without requiring Moon+ to be installed;
-   Moon+ capture and Goodreads-format export are integrations. Be explicit about
-   the actual dependency on proprietary applications/services rather than
-   disguising it for review.
-3. Review F-Droid's NonFreeDep/NonFreeNet anti-feature classification honestly
-   with maintainers. Such classifications are not automatically a rejection,
-   but licence choice alone does not establish eligibility or acceptance.
-4. Use established WebDAV and ZIP/XML libraries. The ADB shell receiver proves
-   a transport path, not a standalone app's permissions or service lifecycle.
-   Build any native library from published source; do not embed the probe ELF.
-5. Preserve separate observation, receipt-time and user-confirmed date fields.
-   Completed may be preselected in the UI but must require confirmation.
-6. Store books/observations privately; let users choose EPUBs and CSV destinations
-   using Android's file picker. Do not package personal books or device captures.
-7. Pin build tools/dependencies and document a command-line build using a free
-   JDK. Prove the intended release can be rebuilt; no claim of reproducibility
-   until independently built APKs are compared successfully.
+Privacy disclosures must match the APK: private on-device journal; no app-held
+Goodreads login; optional queries to Open Library and covers from Open
+Library/Internet Archive; browser providers chosen by the user. CSV upload is
+manual. Never use another application's API credentials or bypass challenges.
 
-## Signing and future channel choice
+## Build recipe blockers and intended sequence
 
-Prefer reproducible upstream-signed APKs if feasible, so F-Droid can verify
-against published source and reuse the developer's signature. This is a target,
-not a proven build feature or a mandatory F-Droid admission condition.
+The [metadata reference](https://f-droid.org/docs/Build_Metadata_Reference/)
+defines `sudo`, `init`, `prebuild`, `build`, `ndk`, `srclibs` and manual `output`
+builds. Compilation belongs in `build`, not `prebuild`; do not build an AAR early
+and then hide it from the source scanner. No scanner exceptions are proposed.
 
-If F-Droid signs with its own key, do not promise that users can seamlessly
-replace that installation with a later Play build. Agree the application ID,
-signing strategy and library export/restore path before distributing releases.
-Keep private signing material outside Git and diagnostic output. No signing key
-has been created or requested as part of this setup.
+The candidate uses a **manual root build**, explicit `:app:assembleRelease`, and
+output `android/app/build/outputs/apk/release/app-release-unsigned.apk`.
+`settings.gradle.kts` maps `:app` to `android/app` alongside `:core`. This avoids
+assuming that an app-directory checkout or F-Droid's default output discovery
+will recognise the root settings/module mapping. Module/version extraction and
+the raw-build Gradle launcher still need verification with fdroidserver.
 
-## Release gates
+Toolchain read from the repository: Gradle 8.13; AGP 8.13.2; Kotlin 2.2.21;
+JDK 21; compile/min/target SDK 36; build-tools 36.0.0; NDK 28.2.13676358.
+Go 1.26.5 is the intended compiler. The native script targets Android native API
+35 and builds ARM64 and x86-64; Java's min/target SDK remain 36.
 
-- [x] F-Droid first; Play deferred.
-- [x] Owner-approved GPL-3.0-or-later declaration and full licence text.
-- [x] Existing fixture provenance preserved; prototype dependency inventory.
-- [x] Final app name and foundation application ID recorded.
-- [ ] Tested standalone Android app, including on-device receiver lifecycle.
-- [ ] Release dependency, asset and permission review.
-- [ ] Pinned command-line APK build and independent rebuild comparison.
-- [ ] Agreed signing identity and recovery/backup procedure.
-- [ ] Explicit permission to publish the source repository, then actual public
-      source and tagged release (required before official inclusion).
-- [ ] Honest store descriptions, icon, actual screenshots and changelog for the
-      real APK; no fabricated release versions or product claims.
-- [ ] Real fdroiddata build recipe referencing that repository/tag, validated
-      with fdroid lint/build against the actual APK.
-- [ ] Inclusion request and maintainer review; acceptance is not guaranteed.
+Before enabling the recipe:
 
-## Primary references checked
+1. Provision the worker's free JDK/SDK/build-tools/NDK and bootstrap Go compiler.
+   `ndk: 28.2.13676358` requests the NDK through F-Droid; `$$SDK$$` and `$$NDK$$`
+   supply worker paths, not a guessed developer installation.
+2. The existing fdroiddata `srclibs/go.yml` points to upstream Go. Its
+   `go1.26.5` tag resolved by `git ls-remote` to
+   `c19862e5f8415b4f24b189d065ed739517c548ba`; the draft pins that commit.
+   Source compilation is sketched in `build`. Confirm the Debian bootstrap is
+   recent enough and that its actual path is `/usr/lib/go` on the worker.
+   No unverified tarball hash or prebuilt Go download has been invented.
+3. **Unresolved:** acquire all Go module source archives, metadata and checksums,
+   including transitive dependencies of pinned gomobile/gobind, before an offline
+   build. `scripts/build-receiver.sh` otherwise invokes `go install` on demand.
+   Downloading the receiver's direct modules alone does not establish that the
+   tools' separate module graphs are available. Do not build those tools in
+   prebuild just to warm a binary cache. Agree a source-fetching route and checksum
+   verification with maintainers; do not rely on this machine's Go cache.
+4. **Unresolved:** provision Gradle 8.13 and all Android/Gradle dependencies for
+   this manual-build route before offline compilation. A bare `gradle --offline`
+   command does not install them. Confirm worker launcher/version selection and
+   clean dependency resolution rather than relying on an existing Gradle cache.
+5. Build Go, gomobile/gobind and receiver JNI from reviewed source, then the
+   unsigned release APK. The illustrative build disables Go network/toolchain
+   downloads and requests Gradle offline mode; these flags are not evidence that
+   source provisioning or a network-isolated build succeeds.
 
-- https://f-droid.org/docs/Inclusion_Policy/
-- https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/
-- https://f-droid.org/docs/Reproducible_Builds/
-- https://f-droid.org/docs/Anti-Features/
-- https://www.gnu.org/licenses/gpl-howto.html
+The draft remains `disable: 'Draft: ...'` and has an intentional failing `init`
+guard. It is **not buildable as supplied**, even if a disabled build is forced.
+Replace the guard with verified provisioning only in an isolated test copy;
+retain the committed disable reason until a real worker build is verified.
+The source policy currently allows some trusted prebuilt FLOSS toolchains, but
+that is not blanket approval of arbitrary binaries; this draft pursues source Go.
 
-These are distribution requirements and decisions, not evidence of a completed
-APK or an approval from F-Droid. Recheck the current policies before submission.
+For comparison, the current official
+[Syncthing-Fork recipe](https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/com.github.catfriend1.syncthingfork.yml)
+provisions Debian Go explicitly. Its application, versions and build graph differ;
+it does not prove that MoonToShelf's newer Go/gomobile requirements are satisfied.
+The [Go srclib](https://gitlab.com/fdroid/fdroiddata/-/blob/master/srclibs/go.yml)
+was fetched directly; guessed `golang.yml`/`Go.yml` names returned 404.
+
+## Signing and migration
+
+Choose **standard F-Droid signing** for this submission: build an unsigned release
+and let F-Droid sign its distribution. This is not a reproducible upstream-signed
+APK workflow, and no production key or signing service is created by this choice.
+Do not publish a development private key or add local debug-key configuration to
+source. Independently matching rebuilt APKs remains a separate, unproven result.
+
+The existing private beta uses a development certificate. Android cannot normally
+update it in place with a differently signed F-Droid APK. Do not tell testers to
+uninstall, clear data or switch channels until the migration is proven:
+
+- Export a **private full-library JSON backup**, not the old Goodreads CSV or
+  reading-log summary; these are not full backups.
+- Prove a complete restore into a fresh install under the different signing key,
+  checking library/history/audit preservation and failure handling.
+- Backup/restore passed seven persistence regressions, eight UI regressions and
+  activity-recreation coverage in the full 103-test Android suite. Nine receiver/
+  backup tests also passed directly against the actual non-debuggable beta APK.
+  These are not evidence of a completed F-Droid worker build.
+- A manual emulator migration exported a synthetic library through Android SAF,
+  replaced the app with a locally built release signed by a different ephemeral
+  test key, restored through SAF, and re-exported. Both JSON files were byte-for-
+  byte identical (703 bytes). Android rejected the differently signed in-place
+  update as expected. This is a signing-migration test, not an official F-Droid APK.
+- Exclude receiver credentials from the portable backup. Regenerate them on the
+  destination installation and reconfigure Moon+'s WebDAV endpoint/password.
+- Warn that exported backups are sensitive; verify recovery before any destructive
+  change, and keep the original installation/data until a safe plan is agreed.
+
+## Submission checklist
+
+- [x] Approved name, application ID, publisher and GPL-3.0-or-later declaration.
+- [x] Initial beta source pushed; public-source publication approved and performed.
+- [x] Text metadata and deliberately disabled local recipe drafted.
+- [x] Reviewed history for private artefacts/credentials; public visibility verified.
+- [x] Verify backup/restore migration across a simulated signing-key change.
+- [ ] Recheck real Moon+ receiver setup after the eventual official channel switch.
+- [ ] Verify candidate APK, version/code, supported ABIs, native alignment,
+      permissions, runtime behaviour and dependency licences; update changelog.
+- [x] Supply rendered actual icon and privacy-reviewed screenshots.
+- [ ] Prepare and verify the candidate release tag; source is already public.
+- [ ] Resolve maturity exception and anti-feature classification with maintainers.
+- [ ] Finish clean-worker source/toolchain/dependency provisioning above.
+- [ ] In a separate fdroiddata checkout, run `fdroid readmeta`, `fdroid lint` and
+      `fdroid rewritemeta` for `za.co.raithlin.moontoshelf`; review every change.
+      Test the enabled copy with `fdroid build --server` and record the environment,
+      complete logs, unsigned APK version and scanner results. A disabled/skipped
+      build is not a successful build. Do not install tools globally without approval.
+- [ ] Retain the disable guard in this repository until worker evidence supports
+      replacing it; no claim of a reproducible APK without independent comparison.
+- [ ] Obtain explicit permission for any remote fdroiddata fork/push or GitLab MR.
+      Follow the [submission guide](https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/),
+      then answer maintainers' review questions. Submission is not acceptance.
+
+## Verification limits and references
+
+Checked on **1 January 2027** against the official pages linked above and
+[metadata/graphics requirements](https://f-droid.org/docs/All_About_Descriptions_Graphics_and_Screenshots/).
+Fastlane's tooling is not required: these are source text files. Limits checked
+locally are title 50 characters, short description 80, full description 4,000 and
+version-code changelog 500. Keep this metadata at the documented repository-root
+path. Do not put screenshots in fdroiddata itself.
+
+The configured extraction backend was search-only; direct official HTTPS reads
+succeeded. Local Python/PyYAML checks can verify YAML syntax, paths, draft guards,
+shell syntax and text lengths, **not** fdroidserver schema/build acceptance.
+Installed fdroidserver 2.4.6 in an isolated scratch environment. `fdroid readmeta`
+and `fdroid lint` passed against the candidate using current official fdroiddata
+category/anti-feature configuration. A reformatted scratch copy also passed
+format checking. The initial empty configuration failed category/anti-feature
+validation; using the real definitions fixed that rather than weakening labels.
+Docker is absent and Podman exists, but no F-Droid worker build or independent APK
+rebuild comparison has run. See [HANDOVER.md](HANDOVER.md) for runtime evidence.

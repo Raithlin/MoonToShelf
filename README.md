@@ -17,7 +17,7 @@ Original project code and documentation are **GPL-3.0-or-later**.
 
 ## Install the beta
 
-**0.2.0-beta.1** (version code 9) is a private tester build, not an F-Droid release.
+**0.2.0-beta.2** (version code 10) is a tester build, not an F-Droid release.
 Get the tester package directly from the maintainer; there is no public release
 download. The package includes the APK, source, instructions and checksums.
 
@@ -25,7 +25,7 @@ You need **Android 16 / API 36 or newer**. The universal APK includes
 ARM64 and x86-64; physical-phone testing has used ARM64. Moon+ Reader Pro 11 has
 been tested; version 10 remains unverified.
 
-Check the supplied `SHA256SUMS`, open `MoonToShelf-0.2.0-beta.1.apk` on your
+Check the supplied `SHA256SUMS`, open `MoonToShelf-0.2.0-beta.2.apk` on your
 device and approve Android's installer only if you trust the source. See the
 [tester guide](docs/BETA-TESTING.md) for installation, updates and checks.
 
@@ -103,9 +103,17 @@ tester bundle from a clean, committed checkout after building and verification:
 python scripts/package-beta.py
 ```
 
-The bundle appears under `dist/moontoshelf-0.2.0-beta.1/`. Build output, signing
+The bundle appears under `dist/moontoshelf-0.2.0-beta.2/`. Build output, signing
 material and private data stay out of Git. The source repository is public.
 F-Droid packaging preparation is underway; no inclusion request has been submitted.
+
+### Moving from the beta to F-Droid
+
+Before replacing the beta, use **Export library backup**, not CSV export. Save the
+private JSON outside app storage and wait for the saved-and-verified confirmation.
+The new installation can **Restore library backup** into an empty library with
+the receiver stopped. Reconfigure Moon+ with the new receiver credentials after
+restoring. See the [migration instructions](docs/LIBRARY-BACKUP.md).
 
 - [Beta testing](docs/BETA-TESTING.md) — installation, first use, checks and feedback
 - [Android foundation](docs/ANDROID-FOUNDATION.md) — architecture, toolchain and test evidence

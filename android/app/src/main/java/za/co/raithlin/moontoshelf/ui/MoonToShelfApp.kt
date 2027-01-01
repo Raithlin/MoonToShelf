@@ -67,7 +67,9 @@ fun MoonToShelfApp(
     onExport: (Boolean) -> Unit, onDismissMessage: () -> Unit, onViewLicences: () -> Unit,
     onSearchGoodreads: (String, BookSearchDestination) -> Boolean = { _, _ -> false },
     onFindEdition: (Book) -> Unit = {},
-    editionAppliedVersions: Map<Long, Long> = emptyMap()
+    editionAppliedVersions: Map<Long, Long> = emptyMap(),
+    onExportLibrary: () -> Unit = {},
+    onRestoreLibrary: () -> Unit = {}
 ) {
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     val journalScroll = rememberLazyListState()
@@ -154,6 +156,9 @@ fun MoonToShelfApp(
                         Spacer(Modifier.height(8.dp))
                         OutlinedButton(onClick = { onExport(false) }, enabled = !busy && books.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Export reading log") }
                     }
+                    item {
+                        LibraryBackupPanel(books.isEmpty(), receiver.running, busy, onExportLibrary, onRestoreLibrary)
+                    }
                 }
                 item { Text("On this device. Your decisions remain yours.", style = MaterialTheme.typography.bodySmall) }
             }
@@ -174,6 +179,43 @@ fun MoonToShelfApp(
             }
         }
     }
+}
+
+@Composable
+private fun LibraryBackupPanel(emptyLibrary: Boolean, receiverRunning: Boolean, busy: Boolean,
+    onExportLibrary: () -> Unit, onRestoreLibrary: () -> Unit) {
+    var confirmingRestore by remember { mutableStateOf(false) }
+    val canRestore = emptyLibrary && !busy && !receiverRunning
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle("Library backup and restore")
+        Text("Back up book metadata, reading history and audits as plaintext private JSON, saved where you choose. No book files, credentials or settings are included.",
+            style = MaterialTheme.typography.bodySmall)
+        Text("CSV is not a migration backup. Backup and restore happen only when you choose; the app makes no network request.",
+            style = MaterialTheme.typography.bodySmall)
+        Text("Do not uninstall the old app until you have verified that your backup is saved outside private app storage.",
+            style = MaterialTheme.typography.bodySmall)
+        Action("Export library backup", !busy, onExportLibrary)
+        Text("Restore only into an empty library. Stop the receiver first.", style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = { confirmingRestore = true }, enabled = canRestore,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Restore library backup") }
+    }
+    if (confirmingRestore) AlertDialog(
+        onDismissRequest = { confirmingRestore = false },
+        title = { Heading("Restore library backup") },
+        text = {
+            Text("Choose a trusted library backup. It contains private book metadata, reading history and audits in plaintext JSON. Restore is allowed only into an empty library with the receiver stopped; it does not merge libraries or restore book files, credentials or settings.")
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (canRestore) {
+                    confirmingRestore = false
+                    onRestoreLibrary()
+                }
+            }, enabled = canRestore, modifier = Modifier.heightIn(min = 48.dp)) { Text("Choose backup") }
+        },
+        dismissButton = {
+            TextButton(onClick = { confirmingRestore = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
+        })
 }
 
 @Composable

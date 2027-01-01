@@ -207,6 +207,21 @@ class ReadingRepository(context: Context, name: String = "journal.db") : SQLiteO
     @Synchronized fun observationCount(): Int = readableDatabase.rawQuery("SELECT COUNT(*) FROM observations", null).use {
         it.moveToFirst(); it.getInt(0)
     }
+    @Synchronized fun libraryBackup(): String {
+        val db = readableDatabase
+        db.beginTransaction()
+        try {
+            val content = LibraryBackup.export(db)
+            db.setTransactionSuccessful()
+            return content
+        } finally { db.endTransaction() }
+    }
+
+    @Synchronized fun restoreLibraryBackup(content: String): Unit {
+        val rows = LibraryBackup.validate(content)
+        transaction { LibraryBackup.restore(writableDatabase, rows) }
+    }
+
     @Synchronized fun goodreadsCsv() = CsvExports.goodreads(books.value)
     @Synchronized fun readingLogCsv() = CsvExports.readingLog(books.value)
 

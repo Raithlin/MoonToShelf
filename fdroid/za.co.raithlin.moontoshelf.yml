@@ -1,0 +1,49 @@
+AntiFeatures:
+  NonFreeNet:
+    en-US: Optional Goodreads CSV export and browser links promote a proprietary
+      service.
+Categories:
+  - Reading
+License: GPL-3.0-or-later
+AuthorName: Metcalfe Software
+SourceCode: https://github.com/Raithlin/MoonToShelf
+IssueTracker: https://github.com/Raithlin/MoonToShelf/issues
+
+Name: MoonToShelf
+Summary: From Moon+ Reader to your GoodReads shelf
+
+RepoType: git
+Repo: https://github.com/Raithlin/MoonToShelf.git
+
+Builds:
+  - versionName: 0.2.0-beta.2
+    versionCode: 10
+    disable: 'Draft: dependency provisioning and F-Droid VM build
+      unverified'
+    commit: v0.2.0-beta.2
+    sudo:
+      - apt-get update
+      - apt-get install -y build-essential golang-go openjdk-21-jdk-headless
+    init: "printf '%s\\n' 'Draft blocked: offline dependency provisioning is incomplete;\nsee docs/F-DROID.md' >&2\nexit 1"
+    output: android/app/build/outputs/apk/release/app-release-unsigned.apk
+    srclibs:
+      - go@c19862e5f8415b4f24b189d065ed739517c548ba
+    build: "set -eu\nexport ANDROID_HOME=\"$$SDK$$\"\nexport ANDROID_NDK_HOME=\"$$NDK$$\"\nexport GOTOOLCHAIN=local\nexport GOPROXY=off\nexport GOSUMDB=off\n(cd \"$$go$$/src\" && GOROOT_BOOTSTRAP=/usr/lib/go ./make.bash)\nexport GOROOT=\"$$go$$\"\nexport PATH=\"$GOROOT/bin:$PATH\"\ngo version | grep -F 'go1.26.5 '\ngradle --offline --no-daemon :app:assembleRelease"
+    ndk: 28.2.13676358
+
+MaintainerNotes: |-
+  Draft only: source publication is approved and the repository is now public.
+  Candidate code 10 is identified by source tag v0.2.0-beta.2.
+  Local metadata parsing/lint passes; worker compilation is unverified.
+  Root manual build avoids assuming F-Droid's default module/output discovery.
+  Provision Gradle 8.13, AGP 8.13.2, Kotlin 2.2.21, JDK 21, SDK 36 and build-tools
+  36.0.0, Go 1.26.5, its bootstrap compiler and every Go module/tool dependency.
+  scripts/build-receiver.sh installs pinned gomobile/gobind on demand; their
+  transitive sources must already be cached for GOPROXY=off to work.
+  Resolve these blockers and test in the official worker before removing guards.
+  NonFreeNet is proposed because Goodreads is promoted. Review optional Moon+
+  integration with maintainers for NonFreeDep/NonFreeAdd; manual logging works
+  without Moon+. Do not claim eligibility or classification has been approved.
+
+AutoUpdateMode: None
+UpdateCheckMode: None

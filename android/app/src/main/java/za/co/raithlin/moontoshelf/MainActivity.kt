@@ -28,6 +28,7 @@ import kotlinx.coroutines.withContext
 import za.co.raithlin.moontoshelf.ui.MoonToShelfApp
 import za.co.raithlin.moontoshelf.ui.EditionPicker
 import za.co.raithlin.moontoshelf.core.PendingExportStore
+import za.co.raithlin.moontoshelf.core.LibraryBackupIo
 import za.co.raithlin.moontoshelf.core.BookSearchDestination
 
 class MainActivity : ComponentActivity() {
@@ -39,7 +40,49 @@ class MainActivity : ComponentActivity() {
     private val editionAppliedVersions = mutableStateMapOf<Long, Long>()
     private val catalogue by lazy { OpenLibraryCatalogue() }
     private var pendingExportId: String? = null
+    private var pendingBackupId: String? = null
     private val exportStore by lazy { PendingExportStore(filesDir.toPath().resolve("pending-exports")) }
+    private val backupStore by lazy { PendingExportStore(filesDir.toPath().resolve("pending-library-backups")) }
+    private val saveLibraryBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val identifier = pendingBackupId
+        pendingBackupId = null
+        if (uri == null) {
+            if (identifier != null) lifecycleScope.launch(Dispatchers.IO) { runCatching { backupStore.discard(identifier) } }
+        } else if (identifier == null) {
+            message.value = "The backup could not be recovered. The selected file may be empty; export again before changing installations."
+        } else lifecycleScope.launch {
+            busy.value = true
+            try {
+                withContext(Dispatchers.IO) {
+                    val output = contentResolver.openOutputStream(uri) ?: error("Could not open backup destination")
+                    output.use { backupStore.writeTo(identifier, it) }
+                    val expected = java.security.MessageDigest.getInstance("SHA-256")
+                    java.security.DigestOutputStream(java.io.OutputStream.nullOutputStream(), expected).use {
+                        backupStore.writeTo(identifier, it)
+                    }
+                    val saved = contentResolver.openInputStream(uri)?.use { LibraryBackupIo.read(it) }
+                        ?: error("Could not verify saved backup")
+                    val actual = java.security.MessageDigest.getInstance("SHA-256").digest(saved.toByteArray(Charsets.UTF_8))
+                    require(java.security.MessageDigest.isEqual(expected.digest(), actual)) { "Saved backup verification failed" }
+                    backupStore.discard(identifier)
+                }
+                message.value = "Library backup saved and verified. Keep it private and outside app storage before changing installations."
+            } catch (_: Exception) {
+                message.value = "Could not verify the backup. The file may be incomplete; do not change installations until a backup is saved and verified."
+            } finally {
+                withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { runCatching { backupStore.discard(identifier) } }
+                busy.value = false
+            }
+        }
+    }
+    private val chooseLibraryBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) work("Library restored. Set up the receiver and Moon+ credentials again.") {
+            require(!ReceiverService.state.value.running) { "Stop the receiver before restoring a library" }
+            val content = contentResolver.openInputStream(uri)?.use { LibraryBackupIo.read(it) }
+                ?: throw IllegalArgumentException("Could not open the selected backup")
+            applicationStore.repository.restoreLibraryBackup(content)
+        }
+    }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) receiver(true) else message.value = "Notification permission is needed for the visible receiver service. You can still use your journal."
     }
@@ -78,6 +121,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingExportId = savedInstanceState?.getString("pending-export-id")
+        pendingBackupId = savedInstanceState?.getString("pending-backup-id")
+        val keepCsv = setOfNotNull(pendingExportId)
+        val keepBackups = setOfNotNull(pendingBackupId)
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching { exportStore.prune(keepCsv) }
+            runCatching { backupStore.prune(keepBackups) }
+        }
         editionBookId.value = savedInstanceState?.let { if (it.containsKey("edition-book-id")) it.getLong("edition-book-id") else null }
         setContent {
             val books by applicationStore.repository.books.collectAsStateWithLifecycle()
@@ -135,6 +185,8 @@ class MainActivity : ComponentActivity() {
                 onSearchGoodreads = { query, destination -> searchGoodreads(query, destination) },
                 onFindEdition = { book -> editionBookId.value = book.id },
                 editionAppliedVersions = editionAppliedVersions,
+                onExportLibrary = { exportLibraryBackup() },
+                onRestoreLibrary = { chooseLibraryBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
             )
             books.firstOrNull { it.id == editionBookId.value }?.let { book ->
                 EditionPicker(book, catalogue, busy.value, onDismiss = { editionBookId.value = null },
@@ -193,8 +245,32 @@ class MainActivity : ComponentActivity() {
             finally { busy.value = false }
         }
     }
+    private fun exportLibraryBackup() {
+        if (busy.value) return
+        lifecycleScope.launch {
+            busy.value = true
+            var prepared: String? = null
+            try {
+                pendingBackupId = withContext(Dispatchers.IO) {
+                    backupStore.prepare(applicationStore.repository.libraryBackup()).also { prepared = it }
+                }
+                saveLibraryBackup.launch("moontoshelf-library-backup.json")
+                prepared = null // Ownership passes to the document-result callback.
+            } catch (_: Exception) {
+                pendingBackupId = null
+                message.value = "Could not prepare the library backup. No successful backup has been confirmed."
+            } finally {
+                prepared?.let { id ->
+                    withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { runCatching { backupStore.discard(id) } }
+                }
+                busy.value = false
+            }
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("pending-export-id", pendingExportId)
+        outState.putString("pending-backup-id", pendingBackupId)
         editionBookId.value?.let { outState.putLong("edition-book-id", it) }
         super.onSaveInstanceState(outState)
     }
