@@ -1,0 +1,2 @@
+# CI policy tests only; not an application/runtime dependency.
+PyYAML==6.0.4

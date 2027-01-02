@@ -28,6 +28,7 @@ class EditionPickerUiTest {
     private class FakeCatalogue(val work: CatalogueWork) : EditionCatalogue {
         var fail = false
         var paginate = false
+        var additionalWorks = emptyList<CatalogueWork>()
         val workOffsets = mutableListOf<Int>()
         val editionOffsets = mutableListOf<Int>()
         val queries = mutableListOf<String>()
@@ -37,7 +38,8 @@ class EditionPickerUiTest {
             workOffsets += offset
             if (fail) error("Synthetic failure")
             val result = if (offset == 0) work else work.copy(key = "/works/second", title = "Second synthetic work")
-            return CataloguePage(listOf(result), offset, paginate && offset == 0)
+            val page = if (offset == 0) listOf(result) + additionalWorks else listOf(result)
+            return CataloguePage(page, offset, paginate && offset == 0)
         }
         override suspend fun editions(work: CatalogueWork, offset: Int): CataloguePage<CatalogueEdition> {
             editionOffsets += offset
@@ -60,6 +62,10 @@ class EditionPickerUiTest {
     private fun editions() {
         compose.onNodeWithText("Show editions").performScrollTo().performClick()
         compose.onNodeWithText("Synthetic edition").assertExists()
+    }
+    private fun nextPage() {
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Next page"))
+        compose.onNodeWithText("Next page").assertIsDisplayed().performClick()
     }
     @Test fun browsingNeverWritesAndSingleIsbnRequiresExplicitAction() {
         show(FakeCatalogue(work))
@@ -117,17 +123,33 @@ class EditionPickerUiTest {
     @Test fun paginationUsesReturnedOffsetsAndBackReturnsToWorksWithoutWriting() {
         val fake = FakeCatalogue(work).apply { paginate = true }
         show(fake)
-        compose.onNodeWithText("Next page").performScrollTo().performClick()
+        nextPage()
         compose.onNodeWithText("Second synthetic work").assertExists()
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         compose.onAllNodesWithText("Show editions")[0].performClick()
-        compose.onNodeWithText("Next page").performScrollTo().performClick()
+        nextPage()
         compose.onNodeWithText("Second synthetic edition").assertExists()
         compose.onNodeWithText("Back to works").performClick()
         compose.onNodeWithText("Synthetic work").assertExists()
         compose.runOnIdle {
             assertEquals(listOf(0, 1, 0), fake.workOffsets)
             assertEquals(listOf(0, 1), fake.editionOffsets)
+            assertTrue(writes.isEmpty())
+        }
+    }
+    @Test fun paginationReachesAnInitiallyUncomposedButtonWithoutWriting() {
+        val fake = FakeCatalogue(work).apply {
+            paginate = true
+            additionalWorks = (1..20).map {
+                work.copy(key = "/works/synthetic-$it", title = "Synthetic work $it")
+            }
+        }
+        show(fake)
+        compose.onNodeWithText("Next page").assertDoesNotExist()
+        nextPage()
+        compose.onNodeWithText("Second synthetic work").assertExists()
+        compose.runOnIdle {
+            assertEquals(listOf(0, 21), fake.workOffsets)
             assertTrue(writes.isEmpty())
         }
     }

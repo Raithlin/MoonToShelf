@@ -1,10 +1,36 @@
 # Handover — 30 December 2026
 
+## GitHub Actions CI — 2 January 2027
+
+Steve confirmed PRs #2 and #3 merged; GitHub verifies both MERGED and main is
+d7dca1a. CI is being added on isolated branch ci/github-actions, based on that
+security-hardened source. It covers repository/Python/workflow checks, native
+race tests/vet and Android JVM/lint/both-ABI builds plus API-36 instrumentation.
+No signing secrets, APK publication, live catalogue tests or branch-rule changes.
+Observed Red for the absent workflow; 12 Python tests, hygiene and actionlint
+pass locally. Actual hosted-run verification is still pending; see [CI](CI.md).
+
+PR #4 is open. Initial hosted run 53212928856 passed Go race tests/vet but the
+repository job failed because TMPDIR was unset. Independent review found that
+the runner's pre-existing ANDROID_NDK_HOME could override the installed pin.
+Both configuration defects were reproduced with failing policy regressions and
+fixed explicitly; full hosted verification of the updated head remains pending.
+
+Hosted run 53213481987 then passed repository/native jobs, Android JVM tests,
+lint and both-ABI builds. Instrumentation ran 108 tests and found one failure:
+EditionPickerUiTest line 120 looked up an uncomposed lazy-list Next page item
+before scrolling. Added a deterministic 21-work-page regression that reproduced
+the same failure on a fresh scratch-only emulator, then changed both work/edition
+pagination actions to scroll the list to the matching node before querying it.
+All eight edition-picker tests now pass locally on API 37, preserving offsets,
+back navigation and no-write assertions; no production code or CI exclusions
+changed. The hosted API-36 full-suite rerun remains the completion gate.
+
 ## Security hardening — 2 January 2027
 
-Security-review fixes are local and uncommitted; no publication or physical-phone
-installation was authorised or performed. Preserve the unrelated untracked file
-and concurrent Gradle-wrapper/test changes; those are outside this security task.
+Security-review fixes were subsequently published and merged by Steve in PR #3
+at d7dca1a. No physical-phone installation or new tester release was performed
+by this CI task. Preserve the unrelated untracked file and other worktrees.
 
 - Receiver bodies are bounded before DAV parsing, including chunked non-PUT XML:
   4096 bytes for position PUT, 4 MiB for other PUTs and 64 KiB for non-PUT requests.
