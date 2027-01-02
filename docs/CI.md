@@ -55,3 +55,9 @@ The first hosted run passed native race tests/vet and exposed an unset `TMPDIR`
 in the repository job. Independent review found the NDK-selection issue above.
 Both have observed failing CI-policy regressions and configuration fixes; the
 policy now also checks active steps, report-path allowlists and cache policy.
+
+The replacement run passed repository/native jobs and Android build/lint/JVM
+checks. Its 108-test API-36 instrumentation suite exposed an edition-pagination
+test that queried an uncomposed lazy-list button. A 21-work-page fixture reproduced
+the failure; list-driven scrolling fixed it, with all eight picker tests passing
+locally on API 37. No assertions were removed and no extra tests were excluded.

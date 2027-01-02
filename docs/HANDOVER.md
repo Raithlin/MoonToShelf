@@ -16,6 +16,16 @@ the runner's pre-existing ANDROID_NDK_HOME could override the installed pin.
 Both configuration defects were reproduced with failing policy regressions and
 fixed explicitly; full hosted verification of the updated head remains pending.
 
+Hosted run 53213481987 then passed repository/native jobs, Android JVM tests,
+lint and both-ABI builds. Instrumentation ran 108 tests and found one failure:
+EditionPickerUiTest line 120 looked up an uncomposed lazy-list Next page item
+before scrolling. Added a deterministic 21-work-page regression that reproduced
+the same failure on a fresh scratch-only emulator, then changed both work/edition
+pagination actions to scroll the list to the matching node before querying it.
+All eight edition-picker tests now pass locally on API 37, preserving offsets,
+back navigation and no-write assertions; no production code or CI exclusions
+changed. The hosted API-36 full-suite rerun remains the completion gate.
+
 ## Security hardening — 2 January 2027
 
 Security-review fixes were subsequently published and merged by Steve in PR #3
